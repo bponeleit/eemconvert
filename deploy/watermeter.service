@@ -1,0 +1,29 @@
+[Unit]
+Description=Watermeter Honeywell EEM-Converter MQTT Publisher
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Run as a dedicated unprivileged user or 'pi' with access to the serial device.
+User=pi
+Group=dialout
+SupplementaryGroups=dialout
+WorkingDirectory=/home/pi/watermeter
+Environment=PYTHONDONTWRITEBYTECODE=1
+EnvironmentFile=-/home/pi/watermeter/watermeter.env
+ExecStart=/home/pi/watermeter/venv/bin/python3 -u -m src.watermeter --config /home/pi/watermeter/watermeter.ini
+Restart=always
+RestartSec=10
+
+# Basic systemd hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+PrivateTmp=true
+
+# Tip: Prefer a persistent udev symlink in serial_port such as
+# /dev/serial/by-id/usb-... so USB re-enumeration cannot shift ttyUSB0.
+
+[Install]
+WantedBy=multi-user.target

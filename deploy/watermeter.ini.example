@@ -1,0 +1,32 @@
+[mqtt]
+host = <mqtt-broker-ip>
+port = 1883
+client_id = Watermeter_Groundfloor
+topic = /places/our place/groundfloor/water
+qos = 0
+keepalive = 60
+tls = false
+# username =
+# password =
+# ca_certs =
+# status_topic =
+
+[modbus]
+serial_port = /dev/ttyUSB0
+# Alternative persistent path: /dev/serial/by-id/<your-usb-serial-device>
+address = 1
+parity = E
+# baudrate =
+# timeout =
+
+[watermeter]
+warm_meter_id = 1
+cold_meter_id = 2
+pulse_per_unit = 100
+sync_pulse_per_unit = true
+poll_interval = 30
+max_backoff = 300
+startup_delay = 30
+
+[logging]
+level = INFO
