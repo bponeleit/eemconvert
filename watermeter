@@ -1,0 +1,77 @@
+#!/usr/bin/env python3
+"""Read-only diagnostic CLI for the Honeywell EEM-Converter."""
+
+import argparse
+import os
+import sys
+from typing import List, Optional
+
+REPO_ROOT = os.path.dirname(os.path.abspath(__file__))
+if REPO_ROOT not in sys.path:
+    sys.path.insert(0, REPO_ROOT)
+
+from src.eemconvert import EEMConvert  # noqa: E402
+
+
+def parse_args(argv: Optional[List[str]] = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Read diagnostics and counter values from a Honeywell EEM-Converter."
+    )
+    parser.add_argument(
+        "--port",
+        default="/dev/ttyUSB0",
+        help="Serial port path (default: /dev/ttyUSB0).",
+    )
+    parser.add_argument(
+        "--address",
+        type=int,
+        default=1,
+        help="Modbus slave address (default: 1).",
+    )
+    parser.add_argument(
+        "--parity",
+        default="E",
+        help="Serial parity N/E/O/M/S (default: E).",
+    )
+    parser.add_argument(
+        "--counter",
+        type=int,
+        default=1,
+        choices=[1, 2, 3, 4],
+        help="Counter channel to inspect (default: 1).",
+    )
+    parser.add_argument(
+        "--debug",
+        action="store_true",
+        help="Enable minimalmodbus serial debug output.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    args = parse_args(argv)
+    instrument = None
+    try:
+        instrument = EEMConvert(args.port, args.address, parity=args.parity)
+        instrument.debug = args.debug
+        print("Type: %s" % instrument.get_type())
+        print("Firmware: %s" % instrument.get_firmware())
+        print("Hardware: %s" % instrument.get_hardware())
+        print("Serial: %s" % instrument.get_serialnumber())
+        pulse = instrument.get_pulse_per_unit(args.counter)
+        print("Counter %d pulse_per_unit: %s" % (args.counter, pulse))
+        print(
+            "Counter %d value: %s"
+            % (args.counter, instrument.get_counter(args.counter, pulse_per_unit=pulse))
+        )
+        return 0
+    except Exception as exc:
+        print("Failed to read from instrument: %s" % exc, file=sys.stderr)
+        return 1
+    finally:
+        if instrument is not None:
+            instrument.close()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
